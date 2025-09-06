@@ -1,0 +1,50 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-mongo
+  namespace: {{ .Values.namespace }}
+  labels:
+    app: {{ .Release.Name }}-mongo
+    chart: {{ printf "%s-%s" .Chart.Name .Chart.Version | replace "+" "_" }}
+    release: {{ .Release.Name }}
+    heritage: {{ .Release.Service }}
+spec:
+  replicas: {{ .Values.mongo.replicas }}
+  selector:
+    matchLabels:
+      app: {{ .Release.Name }}-mongo
+      release: {{ .Release.Name }}
+  template:
+    metadata:
+      labels:
+        app: {{ .Release.Name }}-mongo
+        release: {{ .Release.Name }}
+    spec:
+      containers:
+        - name: {{ .Release.Name }}-mongo
+          image: {{ .Values.mongo.image }}
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: mongodb
+              containerPort: {{ .Values.mongo.containerPort }}
+              protocol: TCP
+          env:
+            - name: MONGO_INITDB_DATABASE
+              value: "vegetable_order_app"
+          volumeMounts:
+            - name: mongodb-data
+              mountPath: /data/db
+          livenessProbe:
+            tcpSocket:
+              port: {{ .Values.mongo.containerPort }}
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          readinessProbe:
+            tcpSocket:
+              port: {{ .Values.mongo.containerPort }}
+            initialDelaySeconds: 5
+            periodSeconds: 5
+
+      volumes:
+        - name: mongodb-data
+          emptyDir: {}

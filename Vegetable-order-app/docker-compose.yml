@@ -1,0 +1,23 @@
+version: '3.8'
+
+services:
+  app:
+    image: karannegi2002/vegetable-order-app:latest
+    container_name: vegetable-order-app
+    ports:
+      - "3000:3000"
+    environment:
+      - MONGODB_URI=mongodb://mongodb:27017/vegetable_order_app
+    depends_on:
+      - mongodb
+    restart: always
+
+  mongodb:
+    image: mongo:6.0
+    container_name: vegetable-order-mongodb
+    ports:
+      - "27019:27017"   # avoid clashing if another is running
+    restart: always
+
+volumes:
+  mongodb_data:

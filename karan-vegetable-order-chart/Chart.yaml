@@ -1,0 +1,17 @@
+apiVersion: v2
+name: karan-vegetable-order-chart
+description: A Helm chart for Vegetable Order Application
+type: application
+version: 0.1.0
+appVersion: "1.16.0"
+keywords:
+  - vegetable
+  - order
+  - nodejs
+  - mongodb
+home: https://github.com/Karan-Negi-2002/Vegetable-Order-Task.git
+sources:
+  - https://github.com/Karan-Negi-2002/Vegetable-Order-Task.git
+maintainers:
+  - name: Karan Singh Negi
+    email: karannegi1218@gmail.com

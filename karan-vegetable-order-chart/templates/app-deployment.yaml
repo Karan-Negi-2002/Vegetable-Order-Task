@@ -1,0 +1,71 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-app
+  namespace: {{ .Values.namespace }}
+  labels:
+    app: {{ .Release.Name }}-app
+    chart: {{ printf "%s-%s" .Chart.Name .Chart.Version | replace "+" "_" }}
+    release: {{ .Release.Name }}
+    heritage: {{ .Release.Service }}
+spec:
+  replicas: {{ .Values.app.replicas }}
+  selector:
+    matchLabels:
+      app: {{ .Release.Name }}-app
+      release: {{ .Release.Name }}
+  template:
+    metadata:
+      labels:
+        app: {{ .Release.Name }}-app
+        release: {{ .Release.Name }}
+    spec:
+      initContainers:
+        - name: wait-for-mongo
+          image: alpine:3.19
+          env:
+            - name: MONGO_HOST
+              value: {{ .Release.Name }}-mongo
+            - name: MONGO_PORT
+              value: "{{ .Values.mongo.containerPort }}"
+          command:
+            - sh
+            - -c
+            - >-
+              apk add --no-cache netcat-openbsd >/dev/null 2>&1;
+              until nc -z -w 1 "$MONGO_HOST" "$MONGO_PORT" >/dev/null 2>&1; do
+                echo "Waiting for MongoDB at $MONGO_HOST:$MONGO_PORT...";
+                sleep 3;
+              done
+      containers:
+        - name: {{ .Release.Name }}-app
+          image: "{{ .Values.app.image.repository }}:{{ .Values.app.image.tag }}"
+          ports:
+            - name: http
+              containerPort: {{ .Values.app.containerPort }}
+              protocol: TCP
+          env:
+            - name: NODE_ENV
+              value: "production"
+            - name: MONGODB_URI
+              value: {{ tpl .Values.app.mongoUrl . }}
+            - name: PORT
+              value: "{{ .Values.app.containerPort }}"
+          startupProbe:
+            httpGet:
+              path: /
+              port: http
+            failureThreshold: 30
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 60
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 5

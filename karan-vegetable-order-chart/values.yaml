@@ -1,0 +1,26 @@
+# Namespace
+namespace: karan
+
+# MongoDB
+mongo:
+  image: mongo:6.0
+  containerPort: 27017
+  replicas: 1
+
+# Node.js App
+app:
+  image:
+    repository: karannegi2002/vegetable-order-app
+    tag: latest
+  containerPort: 3000
+  replicas: 1
+  mongoUrl: "mongodb://{{ .Release.Name }}-mongo:27017/vegetable_order_app"
+
+# Service Configuration
+service:
+  app:
+    type: LoadBalancer   # change to NodePort if LoadBalancer not supported or working
+    port: 3000
+  mongo:
+    type: ClusterIP
+    port: 27017
